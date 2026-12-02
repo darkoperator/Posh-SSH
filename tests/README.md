@@ -30,11 +30,17 @@ unrelated-looking failures.
 
 ## Running Unit Tests
 
-Unit tests use Pester and can be run without a live SSH server:
+Unit tests use Pester 5 or later and can be run without a live SSH server.
+
+`Posh-SSH.Integration.Tests.ps1` takes mandatory parameters, so pointing Pester at the whole folder
+fails that one file while every unit test still passes. Exclude it:
 
 ```powershell
 # Run all unit tests
-Invoke-Pester .\tests
+$config = New-PesterConfiguration
+$config.Run.Path = '.\tests'
+$config.Run.ExcludePath = (Resolve-Path '.\tests\Posh-SSH.Integration.Tests.ps1').Path
+Invoke-Pester -Configuration $config
 
 # Run specific test file
 Invoke-Pester .\tests\Get-SSHSession.Tests.ps1

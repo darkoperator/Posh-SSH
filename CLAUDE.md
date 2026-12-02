@@ -94,10 +94,16 @@ The `tests/` directory contains:
 | `Setup-LinuxTestVm.sh` | Bash script that provisions a Linux VM with 12 test accounts covering password, RSA/Ed25519/ECDSA (multiple curves), encrypted keys, PKCS#1 PEM, multi-factor (`AuthenticationMethods publickey,password`), and forced keyboard-interactive — produces a bundled tarball with credentials and key files for cross-host testing |
 | `README.md` | Author's notes on running the suite |
 
-Run unit tests:
+Run unit tests (Pester 5 or later). `Posh-SSH.Integration.Tests.ps1` takes mandatory parameters, so
+pointing Pester at the whole folder fails that one file while every unit test still passes:
 ```powershell
-Invoke-Pester .\tests
+$config = New-PesterConfiguration
+$config.Run.Path = '.\tests'
+$config.Run.ExcludePath = (Resolve-Path '.\tests\Posh-SSH.Integration.Tests.ps1').Path
+Invoke-Pester -Configuration $config
 ```
+`.github/workflows/tests.yml` runs the same thing on Pester 6.2.0 on Ubuntu, macOS, Windows
+PowerShell 7 and Windows PowerShell 5.1.
 
 Run integration tests (requires live server + write access to `/tmp`):
 ```powershell

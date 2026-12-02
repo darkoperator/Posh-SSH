@@ -1,0 +1,85 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'Posh-SSH/**'
+      - 'Source/**'
+      - 'tests/**'
+      - '.github/workflows/tests.yml'
+  pull_request:
+    paths:
+      - 'Posh-SSH/**'
+      - 'Source/**'
+      - 'tests/**'
+      - '.github/workflows/tests.yml'
+  workflow_dispatch:
+
+jobs:
+  unit:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: PowerShell on Ubuntu
+            os: ubuntu-latest
+            shell: pwsh
+          - name: PowerShell on macOS
+            os: macos-latest
+            shell: pwsh
+          - name: PowerShell on Windows
+            os: windows-latest
+            shell: pwsh
+          - name: Windows PowerShell on Windows
+            os: windows-latest
+            shell: powershell
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install Pester
+        shell: ${{ matrix.shell }}
+        run: |
+          # The runner images ship Pester 5.9.0, so the version is pinned here rather than taken
+          # from the image.
+          if (-not (Get-Module -ListAvailable Pester | Where-Object Version -eq '6.2.0')) {
+              Install-Module -Name Pester -RequiredVersion 6.2.0 -Force -Scope CurrentUser -SkipPublisherCheck
+          }
+
+      - name: Run the unit tests
+        shell: ${{ matrix.shell }}
+        run: |
+          Import-Module Pester -RequiredVersion 6.2.0
+
+          $config = New-PesterConfiguration
+          $config.Run.Path = 'tests'
+          # Posh-SSH.Integration.Tests.ps1 takes mandatory parameters and needs a live SSH server, so
+          # it is excluded by path. A tag cannot exclude it: Pester fails the container while reading
+          # the file, before any tag is known.
+          $config.Run.ExcludePath = (Resolve-Path 'tests/Posh-SSH.Integration.Tests.ps1').Path
+          $config.Run.PassThru = $true
+          $config.Output.Verbosity = 'Detailed'
+          $config.TestResult.Enabled = $true
+          $config.TestResult.OutputFormat = 'NUnitXml'
+          $config.TestResult.OutputPath = 'testResults.xml'
+
+          $result = Invoke-Pester -Configuration $config
+
+          # Decide on the overall Result. FailedCount counts failed tests only, so a file that fails
+          # to load, or a BeforeAll that throws, leaves it at 0 in a run that failed.
+          Write-Host "Result $($result.Result): $($result.PassedCount) passed, $($result.FailedCount) failed, $($result.SkippedCount) skipped, $($result.FailedBlocksCount) failed blocks, $($result.FailedContainersCount) failed containers."
+          if ($result.Result -ne 'Passed') {
+              exit 1
+          }
+
+      - name: Publish the test results
+        uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: testResults-${{ matrix.os }}-${{ matrix.shell }}
+          path: testResults.xml

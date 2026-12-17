@@ -115,3 +115,8 @@ If you find the project useful and wish to support it.
 <a href="https://www.paypal.com/donate/?hosted_button_id=RL9PJH2XTDKSJ">
   <img src="https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif" alt="Donate with PayPal" />
 </a>
+
+## See also
+
+[PowerShell Pro Obfuscator](https://www.pelock.com/products/powershell-pro-obfuscator) — protect PowerShell you distribute to customers (remote automation modules).
+
